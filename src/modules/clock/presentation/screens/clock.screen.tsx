@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useGetNowTask } from "@/modules/clock/hooks";
+import { useGetTask } from "@/modules/clock/hooks";
 import { DoneButton } from "@/modules/clock/presentation/components";
 import { BackLink, Button } from "@/presentation/buttons";
 import { Chevron } from "@/presentation/icons";
@@ -87,7 +87,7 @@ export default function ClockScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { task } = useLocalSearchParams<{ task: string }>();
-  const { data: currentTask } = useGetNowTask(task);
+  const { data: currentTask } = useGetTask(task);
 
   const [startedAt, setStartedAt] = useState<number | null>(null);
   const [now, setNow] = useState(() => Date.now());

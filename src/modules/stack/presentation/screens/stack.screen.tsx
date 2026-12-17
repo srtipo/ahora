@@ -3,11 +3,12 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import type { StackTask } from "@/core";
+import type { Task } from "@/core";
 import {
   useAddStackTask,
   useGetStackTasks,
   useMarkStackTask,
+  useMoveTaskToNow,
 } from "@/modules/stack/hooks";
 import { StackTaskList } from "@/modules/stack/presentation/components";
 import { BackLink } from "@/presentation/buttons";
@@ -96,6 +97,7 @@ export default function StackScreen() {
   const { data: tasks = [], isLoading: loading } = useGetStackTasks();
   const { mutate: addTask } = useAddStackTask();
   const { mutate: markTask } = useMarkStackTask();
+  const { mutate: moveTask } = useMoveTaskToNow();
   const [text, setText] = useState("");
 
   // The field of the stack never marks: what is written here is born
@@ -122,9 +124,20 @@ export default function StackScreen() {
   // The long press of a row is the mark: the task becomes the priority one,
   // and pressing it again takes the mark away. The marked row says it with
   // its color, so the toast is only there to say what happened.
-  const mark = (task: StackTask) => {
+  const mark = (task: Task) => {
     markTask(task.id, {
       onSuccess: () => toast.show(task.marked ? "Tarea desmarcada" : "Tarea marcada"),
+      onError: () => toast.show("No se pudo guardar. Intente nuevamente.", "error"),
+    });
+  };
+
+  // Dragging a row to the left is "mandar a Ahora": the task leaves the inbox
+  // and arrives in now with its mark and its age. The row only drags and
+  // tells: the move is done by the core, which is the one that knows what it
+  // means.
+  const moveToNow = (task: Task) => {
+    moveTask(task.id, {
+      onSuccess: () => toast.show("Mandada a Ahora"),
       onError: () => toast.show("No se pudo guardar. Intente nuevamente.", "error"),
     });
   };
@@ -179,6 +192,7 @@ export default function StackScreen() {
               tasks={tasks}
               loading={loading}
               onLongPressTask={mark}
+              onSwipeOutTask={moveToNow}
             />
           </ScrollView>
 

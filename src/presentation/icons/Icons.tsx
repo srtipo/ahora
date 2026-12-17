@@ -22,6 +22,10 @@ const CHECK = "M4.5 12.5L9.5 17.5L19.5 6.5";
 /** Left chevron. */
 const CHEVRON = "M14.5 5.5L8 12L14.5 18.5";
 
+/** The tray, with the arrow going out: "take it out of the inbox". */
+const TRAY_OUT_STEM = "M12 14L12 7";
+const TRAY_OUT_ARROW = "M9 10L12 7L15 10";
+
 /**
  * On screen thickness, in pixels.
  *
@@ -52,6 +56,35 @@ export function Tray({ size = 24, color = "#8E8E88" }: IconProps) {
       />
       <Path
         d={TRAY_ARROW}
+        stroke={color}
+        strokeWidth={(TRAY_STROKE * 24) / size}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+/** The tray, with the arrow going out: "take it out of the inbox". */
+export function TrayOut({ size = 24, color = "#8E8E88" }: IconProps) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <Path
+        d={TRAY}
+        stroke={color}
+        strokeWidth={(TRAY_STROKE * 24) / size}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d={TRAY_OUT_STEM}
+        stroke={color}
+        strokeWidth={(TRAY_STROKE * 24) / size}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d={TRAY_OUT_ARROW}
         stroke={color}
         strokeWidth={(TRAY_STROKE * 24) / size}
         strokeLinecap="round"

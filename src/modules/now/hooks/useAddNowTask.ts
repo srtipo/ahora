@@ -1,24 +1,23 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { addNowTask, type NowTaskToAdd } from "@/core/now";
+import { addTask, type TaskToAdd } from "@/core";
+
+/** A task that is written in the field of Ahora: it is born in now. */
+export type NowTaskToAdd = Omit<TaskToAdd, "status">;
 
 /**
  * Adds a task to now.
  *
- * The write goes through the core, which is the one that knows the rule of
- * the three. When it is done the cache of the list is invalidated, so the
- * screen draws what is stored and not what it had.
- *
- * The cache of the inbox is invalidated too: the task that does not fit in
- * the three goes there to wait, and the list of the inbox changed.
+ * The cache of the tasks is invalidated, so the screen draws what is stored
+ * and not what it had. One key covers every list of tasks: they are all the
+ * same table now.
  */
 export function useAddNowTask() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (task: NowTaskToAdd) => addNowTask(task),
+    mutationFn: (task: NowTaskToAdd) => addTask({ ...task, status: "now" }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["nowTasks"] });
-      queryClient.invalidateQueries({ queryKey: ["stackTasks"] });
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
 }

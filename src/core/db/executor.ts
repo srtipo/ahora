@@ -6,11 +6,30 @@ import { getDb } from "./database";
  *
  * The two have the same methods, so every function of the core takes one of
  * these and does not have to know which one it got.
+ *
+ * The exclusive transaction is optional because a test double does not have
+ * one: without it the function runs against the executor it was given.
  */
 export type Executor = Pick<
   SQLiteDatabase,
   "execAsync" | "getAllAsync" | "getFirstAsync" | "runAsync"
->;
+> &
+  Partial<Pick<SQLiteDatabase, "withExclusiveTransactionAsync">>;
+
+/** Where the executor comes from: the database of the app. */
+type Provider = () => Promise<Executor>;
+
+let provider: Provider = () => getDb();
+
+/**
+ * Replaces where the executor comes from.
+ *
+ * It is the seam the tests use: they hand a database of their own and the
+ * core writes in it. Passing `null` puts the database of the app back.
+ */
+export function useExecutorProvider(next: Provider | null): void {
+  provider = next ?? (() => getDb());
+}
 
 /**
  * Runs something against the database.
@@ -18,7 +37,7 @@ export type Executor = Pick<
  * The function gets the open database and returns what it computes.
  */
 export async function withDb<T>(fn: (db: Executor) => Promise<T>): Promise<T> {
-  return fn(await getDb());
+  return fn(await provider());
 }
 
 /**
@@ -32,7 +51,10 @@ export async function withDb<T>(fn: (db: Executor) => Promise<T>): Promise<T> {
 export async function withTransaction<T>(
   fn: (db: Executor) => Promise<T>,
 ): Promise<T> {
-  const db = await getDb();
+  const db = await provider();
+
+  if (!db.withExclusiveTransactionAsync) return fn(db);
+
   let result!: T;
 
   await db.withExclusiveTransactionAsync(async (txn) => {
