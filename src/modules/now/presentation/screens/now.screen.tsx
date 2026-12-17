@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -13,6 +13,7 @@ import {
 import { NowTaskList } from "@/modules/now/presentation/components";
 import { PillButton } from "@/presentation/buttons";
 import { TextField } from "@/presentation/fields";
+import { SliceNavigation } from "@/presentation/gestures";
 import { Tray } from "@/presentation/icons";
 import { useToast } from "@/presentation/toasts";
 import { fontFamily, lineHeight, useTheme } from "@/theme";
@@ -122,55 +123,58 @@ export default function NowScreen() {
     });
   };
 
+  // The slice to the left goes to the inbox: the same place the pill goes.
+  const openInbox = useCallback(() => {
+    router.push("/buzon");
+  }, [router]);
+
   return (
-    <View style={[styles.root, { backgroundColor: palette.bg }]}>
-      <View style={[styles.header, { paddingTop: insets.top + TOP }]}>
-        <Text
-          style={[
-            styles.title,
-            {
-              fontSize: TITLE_SIZE,
-              lineHeight: lineHeight(TITLE_SIZE),
-              color: palette.text,
-            },
+    <SliceNavigation onSliceForward={openInbox}>
+      <View style={[styles.root, { backgroundColor: palette.bg }]}>
+        <View style={[styles.header, { paddingTop: insets.top + TOP }]}>
+          <Text
+            style={[
+              styles.title,
+              {
+                fontSize: TITLE_SIZE,
+                lineHeight: lineHeight(TITLE_SIZE),
+                color: palette.text,
+              },
+            ]}
+          >
+            Ahora
+          </Text>
+
+          <PillButton text="Buzón" icon={Tray} onPress={openInbox} />
+        </View>
+
+        <ScrollView
+          style={styles.root}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: insets.bottom + 24 },
           ]}
+          keyboardShouldPersistTaps="handled"
         >
-          Ahora
-        </Text>
+          <NowTaskList
+            tasks={list}
+            loading={loadingTasks || loadingDone}
+            tray={Tray}
+            onPressTask={openBlock}
+            onLongPressTask={mark}
+            onSwipeOutTask={moveToStack}
+          />
 
-        <PillButton
-          text="Buzón"
-          icon={Tray}
-          onPress={() => router.push("/buzon")}
-        />
+          <TextField
+            variant="marked"
+            value={text}
+            placeholder="Anotar algo"
+            onChangeText={setText}
+            onSubmit={onSubmit}
+            style={styles.field}
+          />
+        </ScrollView>
       </View>
-
-      <ScrollView
-        style={styles.root}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + 24 },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        <NowTaskList
-          tasks={list}
-          loading={loadingTasks || loadingDone}
-          tray={Tray}
-          onPressTask={openBlock}
-          onLongPressTask={mark}
-          onSwipeOutTask={moveToStack}
-        />
-
-        <TextField
-          variant="marked"
-          value={text}
-          placeholder="Anotar algo"
-          onChangeText={setText}
-          onSubmit={onSubmit}
-          style={styles.field}
-        />
-      </ScrollView>
-    </View>
+    </SliceNavigation>
   );
 }

@@ -29,7 +29,7 @@ La app no organiza tu vida. Te muestra tres tareas, arrancás un bloque de cinco
 - **Ids:** expo-crypto (UUID v4 de las tareas: el random sale del generador del sistema, no de `Math.random`)
 - **Notificaciones:** expo-notifications (el aviso local del final del bloque)
 - **Haptics:** expo-haptics (los tics de "Empezar" y "Hecho")
-- **Gestos:** react-native-gesture-handler + react-native-reanimated (el swipe de "Sacar de hoy")
+- **Gestos:** react-native-gesture-handler + react-native-reanimated (el swipe de "Sacar de hoy" y el corte entre pantallas)
 - **Iconos:** react-native-svg (trazados a mano desde el SVG de Penpot, no una librería de íconos)
 - **Degradado:** expo-linear-gradient (la banda donde la lista se disuelve al llegar al campo)
 - **Tipografía:** Inter Tight (OFL), empaquetada en `assets/fonts/` y cargada con expo-font
@@ -63,6 +63,8 @@ Un solo color de acento. Fondo, tarjetas y bordes neutros; terracota para lo act
 Ninguna tiene ancho propio: las dos se estiran al ancho de la lista, así que el mismo componente sirve en cualquier pantalla. El alto es un mínimo, para que una tarea con texto largo crezca en vez de cortarse. La marcada se tiñe de terracota suave con borde terracota; la completada conserva la tarjeta con el texto en gris y lleva la tilde a la derecha. Ninguna lleva puntito: el color basta para decir cuál es la marcada, y el texto queda siempre en el mismo lugar.
 
 **Sacar de hoy.** Arrastrar la tarjeta a la derecha la saca de la lista: en el hueco que deja aparece la bandeja. El gesto vive en la tarjeta, pero no decide qué pasa: avisa con `onSwipeOut` y la pantalla hace el resto. Umbral: 100 px.
+
+**El corte entre pantallas.** Deslizar el dedo a la izquierda lleva de *Ahora* al *Buzón*, y a la derecha vuelve del *Buzón* a *Ahora*. El gesto no mueve la pantalla: decide, y la transición la pone el stack (`slide_from_right`: el *Buzón* entra desde la derecha y, al volver, sale hacia la derecha mientras el *Ahora* entra desde la izquierda). Las dos direcciones no son simétricas: en *Ahora* el deslizamiento a la derecha ya es "sacar de hoy", así que el gesto de pantalla vive en el lado que queda libre. Umbrales: 18 px para que el gesto despierte, y 40 px o 250 px/s para que cuente. Entre un corte y el siguiente la pantalla tiene que asentar 550 ms: la transición del stack dura 400 ms, y navegar mientras se está moviendo deja la pantalla en negro. El *Bloque* no lo tiene: es la pantalla de foco del bloque de cinco minutos. La pastilla "Buzón" y el link "‹ Ahora" quedan: el gesto es un atajo, no el único camino.
 
 **Tres pantallas.** *Ahora* (las tres tareas, campo para anotar, pastilla "Buzón" arriba a la derecha), *Bloque* (reloj de 5:00 y botón), *Buzón* (todo lo pendiente, ordenado solo, campo para anotar). Sin barra inferior. Los links de vuelta dicen "‹ Ahora".
 
@@ -140,6 +142,7 @@ Cuatro capas, y cada una en su carpeta. La decisión 47 del `decisiones.md` est�
         buttons/              -- Button, PillButton, BackLink, Spinner
         cards/                -- TaskCard, InboxItem
         fields/               -- TextField
+        gestures/             -- SliceNavigation: el corte entre pantallas
         icons/                -- Icons: Tray, Check, Chevron
         pressable.ts          -- los props que sacan a un boton del foco
         toasts/               -- Toast, ToastProvider
@@ -263,6 +266,8 @@ marca: la tarea marcada se tiñe de terracota y sube arriba. La pantalla del
 *Bloque* tiene el nombre de la tarea, el contador y el
 botón "Empezar": apretarlo arranca la cuenta atrás de los cinco minutos. En cuanto el contador arranca aparece el
 botón "Hecho": el de completar la tarea, que la da por hecha y hace subir la más
-vieja del buzón. El reloj todavía vive en la pantalla, así que no sobrevive a
+vieja del buzón. Deslizar el dedo a la izquierda lleva de *Ahora* al *Buzón* y a
+la derecha vuelve: el gesto no mueve la pantalla, dispara la transición del
+stack. El reloj todavía vive en la pantalla, así que no sobrevive a
 que la app se cierre: faltan el timestamp de arranque en la base y el aviso del
 final.
