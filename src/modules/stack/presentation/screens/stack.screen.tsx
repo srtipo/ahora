@@ -1,17 +1,19 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { LinearGradient } from "expo-linear-gradient";
-import type { StackTask } from "@/core";
+import type { Task } from "@/core";
 import {
   useAddStackTask,
   useGetStackTasks,
   useMarkStackTask,
+  useMoveTaskToNow,
 } from "@/modules/stack/hooks";
 import { StackTaskList } from "@/modules/stack/presentation/components";
 import { BackLink } from "@/presentation/buttons";
 import { TextField } from "@/presentation/fields";
+import { SliceNavigation } from "@/presentation/gestures";
 import { Chevron } from "@/presentation/icons";
 import { useToast } from "@/presentation/toasts";
 import { fontFamily, lineHeight, useTheme } from "@/theme";
@@ -95,6 +97,7 @@ export default function StackScreen() {
   const { data: tasks = [], isLoading: loading } = useGetStackTasks();
   const { mutate: addTask } = useAddStackTask();
   const { mutate: markTask } = useMarkStackTask();
+  const { mutate: moveTask } = useMoveTaskToNow();
   const [text, setText] = useState("");
 
   // The field of the stack never marks: what is written here is born
@@ -121,66 +124,85 @@ export default function StackScreen() {
   // The long press of a row is the mark: the task becomes the priority one,
   // and pressing it again takes the mark away. The marked row says it with
   // its color, so the toast is only there to say what happened.
-  const mark = (task: StackTask) => {
+  const mark = (task: Task) => {
     markTask(task.id, {
       onSuccess: () => toast.show(task.marked ? "Tarea desmarcada" : "Tarea marcada"),
       onError: () => toast.show("No se pudo guardar. Intente nuevamente.", "error"),
     });
   };
 
+  // Dragging a row to the left is "mandar a Ahora": the task leaves the inbox
+  // and arrives in now with its mark and its age. The row only drags and
+  // tells: the move is done by the core, which is the one that knows what it
+  // means.
+  const moveToNow = (task: Task) => {
+    moveTask(task.id, {
+      onSuccess: () => toast.show("Mandada a Ahora"),
+      onError: () => toast.show("No se pudo guardar. Intente nuevamente.", "error"),
+    });
+  };
+
+  // The slice to the right goes back to Ahora: the same place the link goes.
+  const backToNow = useCallback(() => {
+    router.back();
+  }, [router]);
+
   return (
-    <View style={[styles.root, { backgroundColor: palette.bg }]}>
-      <View style={[styles.header, { paddingTop: insets.top + LINK_TOP }]}>
-        <BackLink text="Ahora" icon={Chevron} onPress={() => router.back()} />
+    <SliceNavigation onSliceBack={backToNow}>
+      <View style={[styles.root, { backgroundColor: palette.bg }]}>
+        <View style={[styles.header, { paddingTop: insets.top + LINK_TOP }]}>
+          <BackLink text="Ahora" icon={Chevron} onPress={backToNow} />
 
-        <Text
-          style={[
-            styles.title,
-            {
-              fontSize: TITLE_SIZE,
-              lineHeight: lineHeight(TITLE_SIZE),
-              color: palette.text,
-            },
-          ]}
-        >
-          Buzón
-        </Text>
-      </View>
+          <Text
+            style={[
+              styles.title,
+              {
+                fontSize: TITLE_SIZE,
+                lineHeight: lineHeight(TITLE_SIZE),
+                color: palette.text,
+              },
+            ]}
+          >
+            Buzón
+          </Text>
+        </View>
 
-      <View style={styles.field}>
-        <TextField
-          value={text}
-          placeholder="Anotar algo"
-          onChangeText={setText}
-          onSubmit={onSubmit}
-        />
-      </View>
-
-      <View style={styles.root}>
-        <ScrollView
-          style={styles.root}
-          contentContainerStyle={[
-            styles.content,
-            {
-              paddingTop: LIST_GAP,
-              paddingBottom: insets.bottom + 24,
-            },
-          ]}
-          keyboardShouldPersistTaps="handled"
-        >
-          <StackTaskList
-            tasks={tasks}
-            loading={loading}
-            onLongPressTask={mark}
+        <View style={styles.field}>
+          <TextField
+            value={text}
+            placeholder="Anotar algo"
+            onChangeText={setText}
+            onSubmit={onSubmit}
           />
-        </ScrollView>
+        </View>
 
-        <LinearGradient
-          colors={[palette.bg, palette.bgFade]}
-          style={styles.fade}
-          pointerEvents="none"
-        />
+        <View style={styles.root}>
+          <ScrollView
+            style={styles.root}
+            contentContainerStyle={[
+              styles.content,
+              {
+                paddingTop: LIST_GAP,
+                paddingBottom: insets.bottom + 24,
+              },
+            ]}
+            keyboardShouldPersistTaps="handled"
+          >
+            <StackTaskList
+              tasks={tasks}
+              loading={loading}
+              onLongPressTask={mark}
+              onSwipeOutTask={moveToNow}
+            />
+          </ScrollView>
+
+          <LinearGradient
+            colors={[palette.bg, palette.bgFade]}
+            style={styles.fade}
+            pointerEvents="none"
+          />
+        </View>
       </View>
-    </View>
+    </SliceNavigation>
   );
 }

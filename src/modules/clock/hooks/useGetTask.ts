@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { getNowTask } from "@/core";
+import { getTask } from "@/core";
 
 /**
  * The task of the block.
@@ -9,13 +9,12 @@ import { getNowTask } from "@/core";
  * there is no task to ask for, so the query does not run.
  *
  * The id is part of the key of the query, so each task has its own entry in
- * the cache: a task that is written later is a different key and does not
- * have to invalidate anything of the others.
+ * the cache.
  */
-export function useGetNowTask(id: string | undefined) {
+export function useGetTask(id: string | undefined) {
   return useQuery({
-    queryKey: ["nowTask", id],
-    queryFn: () => getNowTask(id ?? ""),
+    queryKey: ["tasks", "one", id],
+    queryFn: () => getTask(id ?? ""),
     enabled: !!id,
   });
 }

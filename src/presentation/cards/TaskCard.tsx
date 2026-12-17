@@ -100,6 +100,10 @@ const SWIPE_THRESHOLD = 100;
  * already have travelled that much when the card starts moving. The card
  * follows the finger from the first touch anyway, so this is only the margin
  * that decides if the gesture was a swipe and not a tap.
+ *
+ * Only the movement to the right wakes the pan up: the card only comes out of
+ * today that way, and the movement to the left belongs to the screen, which
+ * is the slice to the next screen.
  */
 const ACTIVE_OFFSET = 12;
 
@@ -174,7 +178,7 @@ export function TaskCard({
     () =>
       Gesture.Pan()
         .enabled(!!onSwipeOut)
-        .activeOffsetX([-ACTIVE_OFFSET, ACTIVE_OFFSET])
+        .activeOffsetX(ACTIVE_OFFSET)
         .failOffsetY([-16, 16])
         .onTouchesDown((event) => {
           const touch = event.allTouches[0];

@@ -1,13 +1,14 @@
 export { startOfDay, startOfNextDay } from "./dates";
 export { newId } from "./ids";
-export type { NowTask, NowTaskStatus, StackTask } from "./types";
+export type { OpenTaskStatus, Task, TaskStatus } from "./types";
 export {
-  addNowTask,
-  completeNowTask,
-  getNowTask,
-  getNowTasks,
-  getNowTasksDoneToday,
-  markNowTask,
-  moveNowTaskToStack,
-} from "./now";
-export { addStackTask, getStackTasks, markStackTask } from "./stack";
+  addTask,
+  completeTask,
+  getTask,
+  getTasks,
+  getTasksDoneToday,
+  markTask,
+  moveTaskToInbox,
+  moveTaskToNow,
+} from "./tasks";
+export type { TaskToAdd } from "./tasks";

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { markNowTask } from "@/core/now";
+import { markTask } from "@/core";
 
 /**
  * Marks a task of now, or takes the mark away if it already had it.
@@ -8,16 +8,16 @@ import { markNowTask } from "@/core/now";
  * mark means: it is of the task, so marking one does not take the mark
  * away from the others.
  *
- * The cache of the list is invalidated because the list changed: the marked
- * task goes first.
+ * The cache of the tasks is invalidated because the list changed: the
+ * marked task goes first.
  */
 export function useMarkNowTask() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (id: string) => markNowTask(id),
+    mutationFn: (id: string) => markTask(id),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["nowTasks"] });
+      queryClient.invalidateQueries({ queryKey: ["tasks"] });
     },
   });
 }

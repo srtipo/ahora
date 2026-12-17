@@ -29,7 +29,7 @@ La app no organiza tu vida. Te muestra tres tareas, arrancás un bloque de cinco
 - **Ids:** expo-crypto (UUID v4 de las tareas: el random sale del generador del sistema, no de `Math.random`)
 - **Notificaciones:** expo-notifications (el aviso local del final del bloque)
 - **Haptics:** expo-haptics (los tics de "Empezar" y "Hecho")
-- **Gestos:** react-native-gesture-handler + react-native-reanimated (el swipe de "Sacar de hoy")
+- **Gestos:** react-native-gesture-handler + react-native-reanimated (el swipe de "Sacar de hoy" y el corte entre pantallas)
 - **Iconos:** react-native-svg (trazados a mano desde el SVG de Penpot, no una librería de íconos)
 - **Degradado:** expo-linear-gradient (la banda donde la lista se disuelve al llegar al campo)
 - **Tipografía:** Inter Tight (OFL), empaquetada en `assets/fonts/` y cargada con expo-font
@@ -64,6 +64,8 @@ Ninguna tiene ancho propio: las dos se estiran al ancho de la lista, así que el
 
 **Sacar de hoy.** Arrastrar la tarjeta a la derecha la saca de la lista: en el hueco que deja aparece la bandeja. El gesto vive en la tarjeta, pero no decide qué pasa: avisa con `onSwipeOut` y la pantalla hace el resto. Umbral: 100 px.
 
+**El corte entre pantallas.** Deslizar el dedo a la izquierda lleva de *Ahora* al *Buzón*, y a la derecha vuelve del *Buzón* a *Ahora*. El gesto no mueve la pantalla: decide, y la transición la pone el stack (`slide_from_right`: el *Buzón* entra desde la derecha y, al volver, sale hacia la derecha mientras el *Ahora* entra desde la izquierda). Las dos direcciones no son simétricas: en *Ahora* el deslizamiento a la derecha ya es "sacar de hoy", así que el gesto de pantalla vive en el lado que queda libre. Umbrales: 18 px para que el gesto despierte, y 40 px o 250 px/s para que cuente. Entre un corte y el siguiente la pantalla tiene que asentar 550 ms: la transición del stack dura 400 ms, y navegar mientras se está moviendo deja la pantalla en negro. El *Bloque* no lo tiene: es la pantalla de foco del bloque de cinco minutos. La pastilla "Buzón" y el link "‹ Ahora" quedan: el gesto es un atajo, no el único camino.
+
 **Tres pantallas.** *Ahora* (las tres tareas, campo para anotar, pastilla "Buzón" arriba a la derecha), *Bloque* (reloj de 5:00 y botón), *Buzón* (todo lo pendiente, ordenado solo, campo para anotar). Sin barra inferior. Los links de vuelta dicen "‹ Ahora".
 
 El campo del *Buzón* vive fuera del scroll, arriba de la lista: sólo las tareas scrollean, así que anotar es posible con la lista larga. En el *Ahora* el campo sí va dentro, porque la lista son tres y no hay nada que scrollear.
@@ -89,14 +91,17 @@ Cuatro capas, y cada una en su carpeta. La decisión 47 del `decisiones.md` est�
       modules/              -- un módulo por funcionalidad
         now/                  -- la pantalla de Ahora
           hooks/                 -- un hook por accion del core
+            useAddNowTask.ts
             useGetNowTasks.ts
             useGetNowTasksDoneToday.ts
             useMarkNowTask.ts
+            useMoveTaskToInbox.ts
           presentation/
             components/now-task-list.tsx
             screens/now.screen.tsx
         stack/                -- la pantalla del Buzón
           hooks/                 -- un hook por accion del core
+            useAddStackTask.ts
             useGetStackTasks.ts
             useMarkStackTask.ts
           presentation/
@@ -104,14 +109,14 @@ Cuatro capas, y cada una en su carpeta. La decisión 47 del `decisiones.md` est�
             screens/stack.screen.tsx
         clock/               -- la pantalla del Bloque
           hooks/                 -- un hook por accion del core
-            useCompleteNowTask.ts
-            useGetNowTask.ts
+            useCompleteTask.ts
+            useGetTask.ts
           presentation/
             components/done-button.tsx
             screens/clock.screen.tsx
       core/                 -- el API del dominio: las reglas y la base
         index.ts              -- el barril: lo que la app puede importar
-        types.ts              -- las tareas de now y del buzón
+        types.ts              -- la tarea y su estado
         dates.ts              -- los helpers de fecha
         ids.ts                -- los ids de las tareas (UUID v4)
         db/                   -- SQLite: la base, la forma y las migraciones
@@ -120,26 +125,20 @@ Cuatro capas, y cada una en su carpeta. La decisión 47 del `decisiones.md` est�
           executor.ts           -- lo que corre una consulta: la base o una transacción
           migrations.ts         -- las migraciones, en orden
           schema.ts             -- la forma de la base
-        now/                  -- las reglas de las tareas de ahora
+        tasks/                -- las reglas de las tareas: una sola tabla
           index.ts
-          addNowTask.handler.ts
-          completeNowTask.handler.ts
-          getNowTask.handler.ts
-          getNowTasks.handler.ts
-          getNowTasksDoneToday.handler.ts
-          markNowTask.handler.ts
-          moveNowTaskToStack.handler.ts
-          repository.ts         -- el SQL de las tareas de ahora
-        stack/                 -- el buzón: las tareas que todavía no entraron
-          index.ts
-          addStackTask.handler.ts
-          getStackTasks.handler.ts
-          markStackTask.handler.ts
-          repository.ts         -- el SQL de las tareas del buzón
+          addTask.handler.ts
+          completeTask.handler.ts
+          getTasks.handler.ts
+          markTask.handler.ts
+          moveTaskToInbox.handler.ts
+          repository.ts         -- el SQL de las tareas
+          tasks.test.ts         -- los tests del core
       presentation/         -- la UI base, por tipo de componente
         buttons/              -- Button, PillButton, BackLink, Spinner
         cards/                -- TaskCard, InboxItem
         fields/               -- TextField
+        gestures/             -- SliceNavigation: el corte entre pantallas
         icons/                -- Icons: Tray, Check, Chevron
         pressable.ts          -- los props que sacan a un boton del foco
         toasts/               -- Toast, ToastProvider
@@ -164,7 +163,7 @@ pantalla vive en `presentation/screens/`.
 
 ## El estado
 
-Una base, dos tablas y un módulo: el estado vive en SQLite y las reglas en
+Una base, una tabla y un módulo: el estado vive en SQLite y las reglas en
 `src/core/`, así que las pantallas sólo dibujan lo que el módulo devuelve.
 
 El estado llega a las pantallas con React Query: cada acción del core tiene
@@ -172,12 +171,13 @@ un hook en la carpeta `hooks/` de su módulo (`modules/now/hooks/`), y ese hook 
 función del core que busca los datos. React Query maneja el loading y la
 cache, así que ninguna pantalla dibuja un estado vacío mientras carga.
 
-La base tiene dos tablas. `now_tasks` es la lista de tareas de ahora y
-`stack_task` es la pila de las que todavía no entraron. La tarea de now es
+La base tiene una sola tabla, `tasks`. Una tarea es
 `{id, name, status, marked, createdAt}` y las completadas le suman
-`completedAt`. El `status` dice si está para hacer ("todo"), en curso
-("inProgress") o completada ("done"), y `marked` dice si la tarea se ve
-resaltada.
+`completedAt`. El `status` dice dónde está la tarea: esperando en el buzón
+("inbox"), en ahora ("now") o completada ("done"), y `marked` dice si la
+tarea se ve resaltada. Que haya una sola tabla es lo que hace que una tarea
+no pueda estar en dos listas a la vez ni en ninguna: cambiar de lista es
+cambiar de estado.
 
 La base es la que valida: la tabla no acepta un texto vacío, ni un estado que
 no sea uno de los tres, ni una marca que no sea 0 o 1, ni dos tareas con el
@@ -198,43 +198,28 @@ Las reglas:
   completadas hoy arriba y las demás después, sin nada que las separe. De las
   completadas de hoy sólo se muestran las tres más recientes: las demás quedan
   guardadas, pero no se dibujan.
-- **La marcada va primero.** En la lista de ahora, la marcada va arriba
+- **La marcada va primero.** En las dos listas, la marcada va arriba
   aunque sea la más nueva, y las demás van de la más vieja a la más nueva.
-- **La marca es de la tarea.** La que sale de las tres al buzón conserva la
-  suya, porque cambiar de tabla no cambia la tarea.
+- **La marca es de la tarea.** Cambiar de lista no cambia la tarea: la que
+  sale de ahora hacia el buzón conserva la suya.
 - **El toque largo marca o desmarca.** Apretar una fila del buzón o una tarjeta de
-  las tres marca esa tarea: se tiñe de terracota y la lista se ordena sola con
+  ahora marca esa tarea: se tiñe de terracota y la lista se ordena sola con
   las marcadas arriba. Apretarla de nuevo le saca la marca a esa misma tarea
   y sólo a esa: marcar una nunca desmarca a las otras. Cada tarea lleva su
-  marca, y lo que se anota en las tres nace marcada.
-- **El buzón se ordena solo.** Sus tareas (la tabla `stack_task`) se leen con
-  el mismo orden: la marcada primero, aunque sea la más nueva, y las demás de
-  la más vieja a la más nueva. El buzón se lee y se escribe: lo que se anota
-  en su campo entra en `stack_task`, sin marcar, y también entra lo que sale
-  de las tres.
+  marca, y lo que se anota en ahora nace marcado.
+- **El buzón se lee y se escribe.** Lo que se anota en su campo entra con
+  `status = 'inbox'`, sin marcar, y también entra lo que sale de ahora.
 - **Lo que está `done` sale de la lista.** Deja de ser una tarea de ahora, pero
   queda guardada, con el momento en que se completó.
-- **Al completar, sube la más vieja del buzón.** La tarea que se hace queda
-  guardada con su momento, y el lugar que deja libre lo toma la del buzón que
-  más tiempo lleva esperando (o la marcada, si hay una). La que sube se muda:
-  conserva su id, su marca y su edad. Las dos escrituras van en la misma
-  transacción, así que no hay un momento en que la tarea esté en las dos
-  tablas ni en ninguna.
-- **Sacar de hoy.** Arrastrar la tarjeta a la derecha la saca de las tres: la
-  tarea se escribe en `stack_task` y se borra de `now_tasks`, y el lugar que
-  deja libre lo toma la del buzón que más tiempo lleva esperando (o la
-  marcada, si hay una). La que sale se muda: conserva su id, su marca y su
-  edad, y no es la que vuelve a subir, porque el reemplazo se elige antes de
-  escribir la que sale. Todo va en la misma transacción, así que no hay un
-  momento en que la tarea esté en las dos tablas ni en ninguna. Una tarea ya
-  completada no se saca: es el registro del día.
-- **Siempre hay tres abiertas.** Cuando entra una cuarta, deja la tabla la
-  que menos importa: la que no está marcada y, entre las que no lo están, la
-  más nueva. La tarea que sale va al buzón: se escribe en `stack_task` y se
-  borra de `now_tasks`, todo en la misma transacción, así que no hay un
-  momento en que esté en las dos tablas ni en ninguna. Conserva su marca: la
-  marca es de la tarea y no de la lista, así que cambiar de tabla no la
-  pierde, y una tarea marcada puede estar esperando en el buzón.
+- **No hay límite de tareas.** Ahora no tiene un número fijo: lo que se anota
+  entra y nada sale para hacer lugar. Completar una tarea o sacarla de ahora
+  deja el lugar libre, y no sube nadie del buzón: la lista la llena el usuario.
+- **Sacar de hoy.** Arrastrar la tarjeta a la derecha la saca de ahora: la
+  tarea pasa a `status = 'inbox'` y nada más cambia, porque es la misma tarea
+  en otro lugar. Una tarea ya completada no se saca: es el registro del día.
+- **Mandar a Ahora.** Arrastrar la fila del buzón a la izquierda la manda a
+  ahora: la tarea pasa a `status = 'now'` y llega con su marca y su edad. Una
+  tarea ya completada no se mueve.
 - **La marca es un booleano.** No es un estado: la tarea sigue siendo la que
   es y además se ve resaltada.
 - **La base es la que valida.** Cada consulta va por un índice o por la
@@ -280,13 +265,13 @@ Para un APK más chico, con una sola ABI: `./gradlew assembleRelease
 En construcción. Hoy están la pantalla de *Ahora* (las tareas de now, las
 completadas de hoy arriba y el campo para anotar), la pantalla del *Buzón* (las
 tareas que todavía no entraron y su campo), el sistema de diseño y el estado
-con su persistencia en SQLite. El modelo es `now_tasks` + `stack_task`. Los
-dos campos anotan y la regla de las tres está en el core: la que no entra va al
-buzón. El toque largo de una fila del buzón o de una tarjeta de las tres la
-marca: la tarea marcada se tiñe de terracota y sube arriba. La pantalla del
+con su persistencia en SQLite. El modelo es una sola tabla `tasks` con estado.
+Los dos campos anotan y no hay límite: lo que se anota entra. El toque largo de una fila del buzón o de una tarjeta de
+ahora la marca: la tarea marcada se tiñe de terracota y sube arriba. La pantalla del
 *Bloque* tiene el nombre de la tarea, el contador y el
 botón "Empezar": apretarlo arranca la cuenta atrás de los cinco minutos. En cuanto el contador arranca aparece el
-botón "Hecho": el de completar la tarea, que la da por hecha y hace subir la más
-vieja del buzón. El reloj todavía vive en la pantalla, así que no sobrevive a
+botón "Hecho": el de completar la tarea, que la da por hecha. Deslizar el dedo a la izquierda lleva de *Ahora* al *Buzón* y a
+la derecha vuelve: el gesto no mueve la pantalla, dispara la transición del
+stack. El reloj todavía vive en la pantalla, así que no sobrevive a
 que la app se cierre: faltan el timestamp de arranque en la base y el aviso del
 final.

@@ -1,6 +1,6 @@
 import type { ComponentType } from "react";
 import { StyleSheet, View } from "react-native";
-import type { NowTask } from "@/core";
+import type { Task } from "@/core";
 import { Spinner } from "@/presentation/buttons";
 import { TaskCard, type TaskCardState } from "@/presentation/cards";
 import type { IconProps } from "@/presentation/icons";
@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
  * marked is drawn highlighted. A task that is both is drawn as done: the
  * completion is the stronger signal.
  */
-function cardState(task: NowTask): TaskCardState {
+function cardState(task: Task): TaskCardState {
   if (task.status === "done") return "done";
   if (task.marked) return "marked";
 
@@ -47,7 +47,7 @@ function cardState(task: NowTask): TaskCardState {
 
 export type NowTaskListProps = {
   /** The tasks of now, the ones completed today first. */
-  tasks: NowTask[];
+  tasks: Task[];
   /** Whether the tasks are still being read. */
   loading?: boolean;
   /**
@@ -63,21 +63,21 @@ export type NowTaskListProps = {
    * The list does not decide what happens: it tells, and the screen does the
    * rest.
    */
-  onPressTask?: (task: NowTask) => void;
+  onPressTask?: (task: Task) => void;
   /**
    * Action when a task is held down.
    *
    * The list does not decide what happens: it tells, and the screen does the
    * rest.
    */
-  onLongPressTask?: (task: NowTask) => void;
+  onLongPressTask?: (task: Task) => void;
   /**
    * Action when a task is swiped to the right.
    *
    * The list does not decide what happens: it tells, and the screen does the
    * rest. Without this prop there is no swipe.
    */
-  onSwipeOutTask?: (task: NowTask) => void;
+  onSwipeOutTask?: (task: Task) => void;
 };
 
 /**

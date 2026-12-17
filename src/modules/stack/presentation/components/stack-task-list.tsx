@@ -1,7 +1,8 @@
 import { StyleSheet, View } from "react-native";
-import type { StackTask } from "@/core";
+import type { Task } from "@/core";
 import { Spinner } from "@/presentation/buttons";
 import { InboxItem, type InboxItemState } from "@/presentation/cards";
+import { TrayOut } from "@/presentation/icons";
 import { useTheme } from "@/theme";
 
 /** The gap between the rows of the list. */
@@ -28,15 +29,15 @@ const styles = StyleSheet.create({
  * The state of the row of a task.
  *
  * The marked one is the only one that is tinted: the color says which one it
- * is. There is no "done" here: a task that is completed leaves the stack.
+ * is. There is no "done" here: a task that is completed leaves the inbox.
  */
-function itemState(task: StackTask): InboxItemState {
+function itemState(task: Task): InboxItemState {
   return task.marked ? "marked" : "normal";
 }
 
 export type StackTaskListProps = {
   /** The tasks of the stack. */
-  tasks: StackTask[];
+  tasks: Task[];
   /** Whether the tasks are still being read. */
   loading?: boolean;
   /**
@@ -45,7 +46,14 @@ export type StackTaskListProps = {
    * The list does not decide what happens: it tells, and the screen does the
    * rest.
    */
-  onLongPressTask?: (task: StackTask) => void;
+  onLongPressTask?: (task: Task) => void;
+  /**
+   * Action when a task is swiped to the left.
+   *
+   * The list does not decide what happens: it tells, and the screen does the
+   * rest. Without this prop there is no swipe.
+   */
+  onSwipeOutTask?: (task: Task) => void;
 };
 
 /**
@@ -59,6 +67,7 @@ export function StackTaskList({
   tasks,
   loading = false,
   onLongPressTask,
+  onSwipeOutTask,
 }: StackTaskListProps) {
   const { palette } = useTheme();
 
@@ -79,9 +88,11 @@ export function StackTaskList({
           key={task.id}
           text={task.name}
           state={itemState(task)}
+          icon={onSwipeOutTask ? TrayOut : undefined}
           onLongPress={
             onLongPressTask ? () => onLongPressTask(task) : undefined
           }
+          onSwipeOut={onSwipeOutTask ? () => onSwipeOutTask(task) : undefined}
         />
       ))}
     </View>

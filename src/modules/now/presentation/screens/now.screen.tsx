@@ -1,18 +1,19 @@
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useRouter } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { NowTask } from "@/core";
+import type { Task } from "@/core";
 import {
   useAddNowTask,
   useGetNowTasks,
   useGetNowTasksDoneToday,
   useMarkNowTask,
-  useMoveNowTaskToStack,
+  useMoveTaskToInbox,
 } from "@/modules/now/hooks";
 import { NowTaskList } from "@/modules/now/presentation/components";
 import { PillButton } from "@/presentation/buttons";
 import { TextField } from "@/presentation/fields";
+import { SliceNavigation } from "@/presentation/gestures";
 import { Tray } from "@/presentation/icons";
 import { useToast } from "@/presentation/toasts";
 import { fontFamily, lineHeight, useTheme } from "@/theme";
@@ -67,7 +68,7 @@ export default function NowScreen() {
   const { data: done = [], isLoading: loadingDone } = useGetNowTasksDoneToday();
   const { mutate: addTask } = useAddNowTask();
   const { mutate: markTask } = useMarkNowTask();
-  const { mutate: moveTask } = useMoveNowTaskToStack();
+  const { mutate: moveTask } = useMoveTaskToInbox();
   const [text, setText] = useState("");
 
   // The completed ones go first and the others after them, in one list:
@@ -97,14 +98,14 @@ export default function NowScreen() {
   // Tapping a card does not start the clock: it takes you to the block
   // screen, and there is where the clock starts. The id of the task goes in
   // the route, because the block is about that task.
-  const openBlock = (task: NowTask) => {
+  const openBlock = (task: Task) => {
     router.push({ pathname: "/clock", params: { task: task.id } });
   };
 
   // Holding a card down is the mark: the task becomes the priority one, and
   // holding it again takes the mark away. The marked card says it with its
   // color, so the toast is only there to say what happened.
-  const mark = (task: NowTask) => {
+  const mark = (task: Task) => {
     markTask(task.id, {
       onSuccess: () => toast.show(task.marked ? "Tarea desmarcada" : "Tarea marcada"),
       onError: () => toast.show("No se pudo guardar. Intente nuevamente.", "error"),
@@ -112,65 +113,67 @@ export default function NowScreen() {
   };
 
   // Dragging a card to the right is "sacar de hoy": the task goes back to the
-  // inbox and the place it leaves free is taken by the task that has been
-  // waiting the longest. The card only drags and tells: the move is done by
-  // the core, which is the one that knows what it means.
-  const moveToStack = (task: NowTask) => {
+  // inbox and nothing comes up in its place. The card only drags and tells:
+  // the move is done by the core, which is the one that knows what it means.
+  const moveToStack = (task: Task) => {
     moveTask(task.id, {
       onSuccess: () => toast.show("Devuelta al buzón"),
       onError: () => toast.show("No se pudo guardar. Intente nuevamente.", "error"),
     });
   };
 
+  // The slice to the left goes to the inbox: the same place the pill goes.
+  const openInbox = useCallback(() => {
+    router.push("/buzon");
+  }, [router]);
+
   return (
-    <View style={[styles.root, { backgroundColor: palette.bg }]}>
-      <View style={[styles.header, { paddingTop: insets.top + TOP }]}>
-        <Text
-          style={[
-            styles.title,
-            {
-              fontSize: TITLE_SIZE,
-              lineHeight: lineHeight(TITLE_SIZE),
-              color: palette.text,
-            },
+    <SliceNavigation onSliceForward={openInbox}>
+      <View style={[styles.root, { backgroundColor: palette.bg }]}>
+        <View style={[styles.header, { paddingTop: insets.top + TOP }]}>
+          <Text
+            style={[
+              styles.title,
+              {
+                fontSize: TITLE_SIZE,
+                lineHeight: lineHeight(TITLE_SIZE),
+                color: palette.text,
+              },
+            ]}
+          >
+            Ahora
+          </Text>
+
+          <PillButton text="Buzón" icon={Tray} onPress={openInbox} />
+        </View>
+
+        <ScrollView
+          style={styles.root}
+          contentContainerStyle={[
+            styles.content,
+            { paddingBottom: insets.bottom + 24 },
           ]}
+          keyboardShouldPersistTaps="handled"
         >
-          Ahora
-        </Text>
+          <NowTaskList
+            tasks={list}
+            loading={loadingTasks || loadingDone}
+            tray={Tray}
+            onPressTask={openBlock}
+            onLongPressTask={mark}
+            onSwipeOutTask={moveToStack}
+          />
 
-        <PillButton
-          text="Buzón"
-          icon={Tray}
-          onPress={() => router.push("/buzon")}
-        />
+          <TextField
+            variant="marked"
+            value={text}
+            placeholder="Anotar algo"
+            onChangeText={setText}
+            onSubmit={onSubmit}
+            style={styles.field}
+          />
+        </ScrollView>
       </View>
-
-      <ScrollView
-        style={styles.root}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: insets.bottom + 24 },
-        ]}
-        keyboardShouldPersistTaps="handled"
-      >
-        <NowTaskList
-          tasks={list}
-          loading={loadingTasks || loadingDone}
-          tray={Tray}
-          onPressTask={openBlock}
-          onLongPressTask={mark}
-          onSwipeOutTask={moveToStack}
-        />
-
-        <TextField
-          variant="marked"
-          value={text}
-          placeholder="Anotar algo"
-          onChangeText={setText}
-          onSubmit={onSubmit}
-          style={styles.field}
-        />
-      </ScrollView>
-    </View>
+    </SliceNavigation>
   );
 }

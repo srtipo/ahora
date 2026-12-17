@@ -1,2 +1,2 @@
-export { useCompleteNowTask } from "./useCompleteNowTask";
-export { useGetNowTask } from "./useGetNowTask";
+export { useCompleteTask } from "./useCompleteTask";
+export { useGetTask } from "./useGetTask";

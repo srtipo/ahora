@@ -11,7 +11,7 @@ import { CURRENT_VERSION, MIGRATIONS } from "./migrations";
  * database of the previous shape is a different file, so the new one starts
  * from nothing and no old table is left behind.
  */
-export const DATABASE_NAME = "ahora-v2.db";
+export const DATABASE_NAME = "ahora-v3.db";
 
 /**
  * The open database.

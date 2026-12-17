@@ -1,34 +1,27 @@
 /**
  * The data of the app.
  *
- * The state lives in a SQLite database: the tasks of now and the stack of
- * the tasks that are not in now yet.
+ * The state lives in a SQLite database: one table of tasks, and the status of
+ * a task says where it is.
  */
 
-export type NowTaskStatus = "todo" | "inProgress" | "done";
+/** Where a task is: waiting in the inbox, in now, or already done. */
+export type TaskStatus = "inbox" | "now" | "done";
 
-export type NowTask = {
-  /** Short id: the epoch in base36 plus a couple of random characters. */
+/** The statuses of the tasks that are not done yet. */
+export type OpenTaskStatus = "inbox" | "now";
+
+export type Task = {
+  /** Unique id of the task. */
   id: string;
   /** What the user wrote. */
   name: string;
-  /** Where the task is: to do, in progress or done. "done" is the one that was already completed. */
-  status: NowTaskStatus;
+  /** Where the task is. */
+  status: TaskStatus;
   /** It is drawn highlighted. */
   marked: boolean;
   /** Epoch in milliseconds. It orders the tasks by age. */
   createdAt: number;
   /** Epoch in milliseconds. Only the done tasks have it. */
   completedAt?: number;
-};
-
-export type StackTask = {
-  /** Unique id of the task. */
-  id: string;
-  /** What the user wrote. */
-  name: string;
-  /** It is drawn highlighted. */
-  marked: boolean;
-  /** Epoch in milliseconds. It orders the tasks by age. */
-  createdAt: number;
 };

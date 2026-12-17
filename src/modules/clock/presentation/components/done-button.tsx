@@ -1,5 +1,5 @@
 import type { StyleProp, ViewStyle } from "react-native";
-import { useCompleteNowTask } from "@/modules/clock/hooks";
+import { useCompleteTask } from "@/modules/clock/hooks";
 import { Button } from "@/presentation/buttons";
 import { Check } from "@/presentation/icons";
 import { useToast } from "@/presentation/toasts";
@@ -30,7 +30,7 @@ export type DoneButtonProps = {
  */
 export function DoneButton({ taskId, onDone, style }: DoneButtonProps) {
   const toast = useToast();
-  const { mutate, isPending } = useCompleteNowTask();
+  const { mutate, isPending } = useCompleteTask();
 
   return (
     <Button

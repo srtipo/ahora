@@ -60,10 +60,11 @@ function AppStack() {
 
   return (
     <Stack
-      screenOptions={{
+      screenOptions={({ route }) => ({
         headerShown: false,
         contentStyle: { backgroundColor: palette.bg },
-      }}
+        ...(route.name === "buzon" ? { animation: "slide_from_right" } : null),
+      })}
     />
   );
 }
